@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My Planner</title>
+<title>The Big Sunday Move · Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <meta name="theme-color" content="#0d0e12">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -149,50 +149,153 @@ const isToday=()=>cur===today();
 const dayTitle=()=>isToday()?'Today':fmt(cur,{weekday:'long'});
 
 const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-// Sessions indexed by days after match day: 0 match, 1 rest, 2..6 = MD+2 .. MD-1. Rows: [exercise, prescription, sets, reps]
-const SESS=[
- {t:'Match day',tag:'Match',sum:'Eat your carbs 3–4 hours before, warm the groin up well, then play.',ex:[['Easy jog','5 min',0,0],['Adductor squeeze, ball between knees','3 × 10 s',0,0],['Leg swings, front-back and side to side','10 each',0,0],['Lateral shuffles and backpedals','2 × 15 m',0,0],['Build-up sprints','3 × 20 m',0,0],['After the match: walk and light stretching','10 min',0,0]]},
- {t:'Rest day',tag:'Holiday',sum:'Full rest so your body recovers from the match.',ex:[['Easy walk (optional)','20–30 min',0,0],['Adductor routine, no Copenhagen','15 min',0,0],['Foam roll quads, hamstrings and calves (not on the sore groin)','10 min',0,0],['Sleep','9 h',0,0]]},
- {t:'Recovery + upper body',tag:'Gym',sum:'Loosen the legs and build the upper body.',ex:[['Easy bike or jog','15 min',0,0],['Bench press','4 × 6–8',4,6],['Pull-ups (add weight once 10 is easy)','4 × 6–10',4,6],['Seated dumbbell shoulder press','3 × 8–10',3,8],['Seated cable row','3 × 10–12',3,10],['Dips','3 × 8–12',3,8],['Face pulls','3 × 15',3,15],['Neck holds, front, back and sides (for heading)','3 × 15 s',0,0]]},
- {t:'Heavy legs',tag:'Gym',sum:'Your big strength day. Lift heavy, lower slowly, keep perfect form.',ex:[['Back squat (or trap-bar deadlift)','4 × 5–6',4,5],['Romanian deadlift','3 × 8',3,8],['Bulgarian split squat','3 × 8 each leg',3,8],['Nordic hamstring curl','3 × 5',3,5],['Copenhagen plank at your rehab level','3 × 20–30 s each side',0,0],['Standing calf raise','4 × 10',4,10],['Pallof press','3 × 10 each side',3,10]]},
- {t:'Agility + upper body',tag:'Field + gym',sum:'Quick feet and defender movements first, then upper body. Only cut at full speed if groin pain stays at 3/10 or less.',ex:[['Dynamic warm-up','10 min',0,0],['5-10-5 shuttle, full rest','6 reps',0,0],['Backpedal, hip turn, sprint 10 m','6 each side',0,0],['Lateral shuffle into sprint','6 reps',0,0],['Incline dumbbell press','4 × 8–10',4,8],['Chin-ups','3 × max',3,8],['One-arm dumbbell row','3 × 10 each',3,10],['Lateral raises','3 × 12–15',3,12],['Biceps curl + triceps pushdown','2 × 12 each',2,12]]},
- {t:'Power and jumps',tag:'Elastic',sum:'Few reps, full rest, every rep fast. This is what makes you springy and quick.',ex:[['Pogo hops','3 × 20 s',0,0],['Box jump, step down','4 × 4',4,4],['Broad jump, stick the landing','3 × 3',3,3],['Single-leg lateral bound','3 × 5 each',3,5],['Med ball rotational throw','3 × 6 each side',3,6],['Light jump squat','3 × 5',3,5],['Header jumps, two-foot take-off','3 × 6',0,0]]},
- {t:'Activation',tag:'Light',sum:'Stay sharp and fresh. Nothing heavy today.',ex:[['Easy jog','10 min',0,0],['Mobility: hips, ankles, upper back','10 min',0,0],['Adductor routine, squeezes only','10 min',0,0],['Strides at 80%','4 × 20 m',0,0],['Set-piece heading practice','10 min',0,0],['Early night','',0,0]]}];
+// THE BIG SUNDAY MOVE — weekly gym program for a centre back, indexed by weekday (0 = Sunday). Friday is the holiday.
+// Rows: [exercise, prescription, sets, reps, rest seconds after a set]
+const PROGRAM='The Big Sunday Move',START='2026-12-06';
+const WU='Warm-up: bike 5 min, then mini-band series: lateral walk, monster walk, banded glute bridge, banded clamshell';
+const PROG=[
+ {t:'Max strength + contrast power',tag:'Gym · Heavy',sum:'Heaviest day of the week. Pair each heavy lift with a jump to turn strength into explosive power on the pitch.',ex:[
+  [WU,'12 min',0,0],
+  ['Plyo prep: ankle pogos + snap-downs','2 × 10 + 2 × 5',0,0],
+  ['A1 Back squat · tempo 3-1-X · RPE 8','4 × 4–5',4,5,30],
+  ['A2 Box jump, step down (contrast, 30 s after squat)','4 × 3',4,3,150],
+  ['B1 Romanian deadlift · RPE 7–8','3 × 6–8',3,8,30],
+  ['B2 Broad jump, stick the landing 2 s','3 × 3',3,3,120],
+  ['C1 Rear-foot elevated split squat','3 × 6 each leg',3,6,60],
+  ['C2 Nordic hamstring curl','3 × 4–6',3,5,90],
+  ['D1 Copenhagen plank at your rehab level','3 × 20–30 s each side',0,0],
+  ['D2 Half-kneeling band Pallof press','3 × 10 each side',3,10,45],
+  ['Cool-down: band-assisted hip flexor + hamstring stretch','5 min',0,0]]},
+ {t:'Upper strength + shoulder bands',tag:'Gym',sum:'Strong upper body for winning shoulder-to-shoulder duels and holding off strikers. Bands keep the shoulders healthy.',ex:[
+  ['Warm-up: band pull-aparts 2 × 15, band dislocates 2 × 10, band external rotation 2 × 12','10 min',0,0],
+  ['Med ball chest pass against wall, max speed','3 × 5',3,5,60],
+  ['A1 Bench press · RPE 8','4 × 5',4,5,60],
+  ['A2 Weighted pull-up (bodyweight if under 8 reps)','4 × 5–6',4,5,120],
+  ['B1 Half-kneeling landmine press','3 × 8 each arm',3,8,45],
+  ['B2 Chest-supported dumbbell row','3 × 10',3,10,75],
+  ['C1 Dips','3 × 8–12',3,10,45],
+  ['C2 Band face pull','3 × 15',3,15,60],
+  ['D1 Band Y-T-W raises','2 × 10 each letter',2,10,45],
+  ['D2 Band neck isometrics: front, back, both sides (heading)','2 × 15 s each',0,0],
+  ['E1 Ab wheel rollout','3 × 8',3,8,45],
+  ['E2 Suitcase carry, heavy','3 × 20 m each hand',3,20,60]]},
+ {t:'Speed, agility + reactive plyos',tag:'Field + Bands',sum:'Centre-back footwork: drop-steps, turning to chase a runner, recovery sprints. Every rep fast with full rest, then band work for groin and knees.',ex:[
+  ['Warm-up: A-skips, B-skips, carioca, mini-band activation','12 min',0,0],
+  ['Ankle pogos','3 × 15',3,15,60],
+  ['Lateral line hops, quick contacts','3 × 10 s',3,1,60],
+  ['Drop jump from 30 cm box, stick the landing','3 × 4',3,4,90],
+  ['Drop-step + 10 m recovery sprint (turn to chase a runner)','6 each side',0,0],
+  ['Backpedal 5 m → hip turn → sprint 15 m','6 reps',0,0],
+  ['Band-resisted sprint, partner holds band at waist','5 × 10 m',5,10,90],
+  ['Reactive mirror drill with a partner (jockey and close down)','4 × 8 s',4,1,60],
+  ['Band lateral lunge, band above knees','3 × 8 each side',3,8,45],
+  ['Band hip adduction (band tied to rack, standing)','3 × 12 each leg',3,12,45],
+  ['Band terminal knee extension','2 × 15 each leg',2,15,30],
+  ['Band ankle 4-way (in, out, up, down)','2 × 15 each way',0,0],
+  ['Dead bug','2 × 10 each side',0,0]]},
+ {t:'Lower power + single-leg strength',tag:'Gym · Power',sum:'Move weights fast and train each leg on its own. This builds the first-step burst and the balance a defender needs in duels.',ex:[
+  [WU,'12 min',0,0],
+  ['Single-leg lateral bound, stick 2 s','3 × 4 each leg',3,4,60],
+  ['Depth jump from 30–40 cm, jump up as fast as you can','4 × 3',4,3,90],
+  ['A1 Trap-bar jump, light (20–30% of your deadlift)','4 × 3',4,3,120],
+  ['B1 Hang power clean (kettlebell swing 3 × 10 if new to it)','4 × 3',4,3,150],
+  ['C1 Single-leg Romanian deadlift','3 × 8 each leg',3,8,45],
+  ['C2 Goblet lateral lunge','3 × 6 each side',3,6,75],
+  ['D1 Single-leg hip thrust','3 × 10 each leg',3,10,45],
+  ['D2 Copenhagen plank at your rehab level','3 × 20–30 s each side',0,0],
+  ['E1 Standing calf raise, heavy, pause at the top','4 × 8',4,8,45],
+  ['E2 Tibialis raise against a wall','2 × 15',2,15,45],
+  ['Band side-lying clamshell','2 × 12 each side',0,0]]},
+ {t:'Upper power + hypertrophy',tag:'Gym',sum:'Explosive med-ball work, then muscle-building volume for the upper body. Short rests, chase the pump.',ex:[
+  ['Warm-up: band pull-aparts, band dislocates, scap push-ups','8 min',0,0],
+  ['Med ball rotational scoop toss','3 × 5 each side',3,5,60],
+  ['Med ball overhead slam','3 × 6',3,6,60],
+  ['A1 Push press · RPE 7–8','4 × 5',4,5,90],
+  ['A2 Chin-ups','4 × max (leave 1–2 in the tank)',4,8,90],
+  ['B1 Incline dumbbell press','3 × 8–10',3,10,45],
+  ['B2 One-arm dumbbell row','3 × 10 each',3,10,75],
+  ['C1 Band-resisted push-up','3 × 12',3,12,45],
+  ['C2 Band face pull','3 × 15',3,15,45],
+  ['D1 Dumbbell lateral raise','3 × 12–15',3,15,45],
+  ['D2 Biceps curl + rope triceps pushdown','2 × 12 each',2,12,45],
+  ['E1 Hanging knee raise','3 × 10',3,10,45],
+  ['E2 Band anti-rotation hold','3 × 20 s each side',0,0],
+  ['Neck holds: front, back and sides','2 × 15 s each',0,0]]},
+ {t:'Holiday · full rest',tag:'Holiday',sum:'No gym today. Recover, eat well and sleep. You come back stronger on Saturday.',ex:[
+  ['Easy walk (optional)','20–30 min',0,0],
+  ['Adductor squeezes only (calm the groin)','5 min',0,0],
+  ['Foam roll quads, hamstrings and calves (not on the sore groin)','10 min',0,0],
+  ['Weigh-in before breakfast','',0,0],
+  ['Sleep','9 h',0,0]]},
+ {t:'Elastic plyos + aerial duels',tag:'Plyo + Bands',sum:'Bouncy, springy legs and winning headers. Quality jumps only, then a full band prehab circuit to set up the heavy Sunday session.',ex:[
+  ['Warm-up: jog, leg swings, mini-band series','10 min',0,0],
+  ['Pogo hops, stiff ankles','3 × 20 s',3,1,60],
+  ['Continuous hurdle hops','4 × 5',4,5,90],
+  ['Single-leg box jump','3 × 3 each leg',3,3,90],
+  ['Run-up header jump, one-foot take-off','4 × 4 (2 each foot)',4,4,90],
+  ['Approach jump, touch as high as you can','3 × 3',3,3,90],
+  ['Band prehab circuit: hip adduction, banded psoas march, terminal knee extension, pull-aparts','2 rounds × 12 each',2,12,60],
+  ['Bent-knee soleus raise','3 × 15',3,15,45],
+  ['Mobility: 90/90 hips, couch stretch, thoracic rotations','10 min',0,0]]}];
+const PREP={t:'Get ready for the Big Sunday Move',tag:'Prep',sum:'The program starts tomorrow, Sunday. Light movement today, pack your bag and sleep early.',ex:[['Easy walk or light jog','20 min',0,0],['Adductor routine, squeezes only','10 min',0,0],['Check your gym has bands, a box and a med ball','',0,0],['Sleep','9 h',0,0]]};
+const sessFor=k=>k<START?PREP:PROG[parse(k).getDay()];
+const weekNo=k=>Math.floor((parse(k)-parse(START))/864e5/7)+1;
+const WAVE=['Build · RPE 7','Load · RPE 8','Peak · RPE 8–9','Deload · drop 1 set per exercise, RPE 6'];
+const waveOf=k=>WAVE[(weekNo(k)-1)%4];
 const REHAB=[
  {n:'Adductor squeeze, knees bent',p:'Lie on your back with a ball or pillow between your knees. 5 × 30–45 s, firm squeeze, pain 3/10 at most.',light:1},
  {n:'Adductor squeeze, legs straight',p:'Ball between your ankles. 3 × 30 s.',light:1},
  {n:'Side-lying adduction',p:'Lie on your side and lift the bottom leg. 3 × 12–15 each side.'},
  {n:'Glute bridge with ball squeeze',p:'3 × 12, hold 2 s at the top.'},
- {n:'Copenhagen plank, short lever',p:'Top knee on a bench. 3 × 15–30 s each side. Only 3 days a week.',cph:1},
+ {n:'Copenhagen plank, short lever',p:'Top knee on a bench. 3 × 15–30 s each side. Done inside the Sunday and Wednesday gym sessions.',cph:1},
  {n:'Lateral band walk',p:'Band above the knees. 2 × 15 steps each way.',light:1},
  {n:'Dead bug',p:'2 × 10 each side, lower back flat on the floor.',light:1},
  {n:'Adductor rock-back',p:'On hands and knees with one leg out to the side. 2 × 10, light stretch only.'}];
-const CPH_DAYS=[2,3,5];
-const offOf=k=>(parse(k).getDay()-S.matchDay+7)%7;
-const rehabFor=o=>REHAB.filter(r=>r.cph?CPH_DAYS.includes(o):(o===0||o===6)?r.light:true);
+const rehabFor=k=>REHAB.filter(r=>r.cph?false:parse(k).getDay()===5?r.light:true);
 // [time, meal, what to eat, kcal, protein g] — estimates
 const MEALS={
  train:[['8:00','Breakfast','3 eggs + 2 extra whites, half a cup of foul with a spoon of olive oil, 1 baladi bread, tomato and cucumber',750,45],['11:00','Snack','2 zabadi, 1 banana, 1 spoon of honey, a small handful of peanuts',500,20],['14:30','Lunch','180 g grilled chicken breast (or fish or kofta), 1.5 cups of rice, molokhia or salad with olive oil',850,60],['17:00','Before training','Half a baladi bread with asal eswed and tahina, 3 dates',450,9],['20:30','After training','A can of tuna or 200 g gebna areesh, 1 baladi bread, boiled batata, salad',600,42],['23:00','Before bed','A big glass of milk, or roz bel laban',180,8]],
  rest:[['10:00','Friday breakfast','Foul, 3 baked ta\'ameya, 2 eggs, 1 baladi bread, salad',800,35],['13:00','Snack','Guava or 2 oranges with a zabadi',250,10],['16:00','Family lunch','Chicken or lean meat, a cup of rice, vegetable stew (khodar), salad',850,55],['20:30','Dinner','200 g gebna areesh, 2 eggs, half a baladi bread, vegetables',550,40],['23:00','Before bed','A big glass of milk',180,8]],
  match:[['Morning','Breakfast','Eggs, baladi bread with honey, a banana. No foul or ta\'ameya today: they digest slowly and cause gas',650,30],['3–4 h before','Pre-match meal','2 cups of pasta or rice with grilled chicken, little oil, no big salad',800,45],['1 h before','Top-up','A banana or 3–4 dates, sips of water',150,2],['Half-time','Half-time','Orange slices or dates, water',80,1],['Within 1 h after','Recovery','A big glass of chocolate milk and a banana',400,15],['Dinner','Dinner','A medium koshari and a zabadi, or chicken with rice',800,30],['Before bed','Before bed','A big glass of milk',180,8]]};
+// [category, prefer[], avoid[]]
+const DOS=[
+ ['In the gym',
+  ['Plyometrics and sprints first, when you are fresh. Heavy lifts after.','Perfect form and a controlled lowering on every rep. Add weight only when every set hits the top of the rep range.','Leaving 1–3 reps in the tank (RPE 7–9). Write down your weights in the Workout tab.','Full rest on jumps and sprints: quality over quantity.','Single-leg work (split squats, single-leg RDL, lateral lunges). Defending happens on one leg.','Bands for warm-up and prehab: groin, hips, knees, ankles, shoulders.'],
+  ['Training to failure on squats, deadlifts or cleans.','Jumping when tired, or landing loud and stiff-kneed. Stop the set when the jumps slow down.','Bodybuilding-style leg burnout with high reps. It makes legs heavy, not fast.','Skipping the warm-up or the Nordic curls. Hamstring and groin injuries are the most common for defenders.','Ego lifting or copying other people\'s weights.','Training through sharp pain.']],
+ ['Centre-back skills',
+  ['Drop-steps, hip turns and backpedals at full speed.','Header jumps from a run-up and from one foot, as in a match.','Neck strength work twice a week. It protects you when heading.','Upper-body strength for duels and holding off strikers.','Watching your body shape: side-on, on the balls of your feet, ready to turn.'],
+  ['Only straight-line running. Strikers will turn you.','Long slow jogging as your main conditioning.','Heading lots of hard balls in one session.','Lunging into tackles in training when your groin is sore.']],
+ ['Food',
+  ['Protein at every meal: eggs, chicken, fish, tuna, gebna areesh, zabadi, foul, lentils.','Rice, pasta, potatoes, baladi bread and fruit around training.','Fish (sardines, mackerel) twice a week.','Water all day: 3.5 L or more, with a pinch of salt after sweaty sessions.','A meal with protein and carbs within an hour after the gym.','Creatine 3–5 g a day (ask a doctor first if you are under 18).'],
+  ['Skipping breakfast or training hungry.','Fried food, soft drinks, energy drinks and sweets as daily habits.','Heavy, gassy food (foul, ta\'ameya, big salads) right before training or a match.','Fat burners, "test boosters" or anything sold without proof. They can also fail a doping test.','Big gaps without food during a bulk. Aim for 5–6 meals.']],
+ ['Recovery & sleep',
+  ['8–9 hours of sleep, same bedtime each night.','Friday as a real holiday: walk, stretch, eat, rest.','Foam rolling and light mobility after sessions.','Weighing in every Friday morning and adjusting food.','A deload every 4th week.'],
+  ['Late-night phone use. It cuts sleep and recovery.','Adding extra hard sessions on Friday. Rest is part of the program.','Ice baths right after strength days (they can blunt muscle gains). Fine after matches.','Two hard leg days in a row.']],
+ ['Groin & injuries',
+  ['Adductor squeezes every day. They calm the pain.','The pain rule: up to 3/10 that settles by the next morning is okay.','Going back one step for a few days when it flares up.','Seeing a sports physio if the pain is sharp, swollen or getting worse.'],
+  ['Hard stretching into the pain.','Full-speed cutting, long passing and shooting before the groin is ready.','Painkillers to hide pain so you can train.','Doing the Copenhagen plank on extra days. Keep it to Sunday and Wednesday.']],
+ ['Match week',
+  ['Keeping 48 hours between heavy legs and a match.','On a match or team-training day, doing only the strength part and dropping the plyos and sprints.','Carbs 3–4 hours before kick-off, and a banana or dates 1 hour before.','A thorough groin warm-up before playing.'],
+  ['Heavy lifting or max jumps the day before a match.','Trying new food on match day.','Skipping the recovery meal after the match.']]];
 const sumM=a=>a.reduce((t,m)=>[t[0]+m[3],t[1]+m[4]],[0,0]);
 const exRows=ex=>ex.map(e=>`<div class="row"><span class="txt">${e[0]}</span><span class="rx">${e[1]}</span></div>`).join('');
 
 function todayTraining(){
-  const o=offOf(cur),s=SESS[o],r=rehabFor(o),rh=peek(cur).rehab||{},n=r.filter(x=>rh[x.n]).length;
+  const s=sessFor(cur),r=rehabFor(cur),rh=peek(cur).rehab||{},n=r.filter(x=>rh[x.n]).length;
   return `<section class="card"><div class="kv"><h2>Adductor routine</h2><span class="tag">${n} / ${r.length}</span></div>${r.map(x=>`<div class="row ${rh[x.n]?'done':''}">${tick(rh[x.n],'rehab',x.n)}<span class="txt"><b>${x.n}</b><br><span class="sub" style="font-size:14px">${x.p}</span></span></div>`).join('')}<p class="sub" style="font-size:14px">Pain up to 3/10 is okay. If it feels worse the next morning, do less.</p></section>`;
 }
 
-const prog=k=>{const s=SESS[offOf(k)],st=peek(k).sets||{};return[s.ex.reduce((a,e)=>a+(st[e[0]]||[]).filter(Boolean).length,0),s.ex.reduce((a,e)=>a+(e[2]||1),0)]};
+const prog=k=>{const s=sessFor(k),st=peek(k).sets||{};return[s.ex.reduce((a,e)=>a+(st[e[0]]||[]).filter(Boolean).length,0),s.ex.reduce((a,e)=>a+(e[2]||1),0)]};
 function hero(){
-  const o=offOf(cur),s=SESS[o],[dn,tot]=prog(cur);
-  return `<div class="hero"><div><p>${isToday()?"Today's session":fmt(cur,{weekday:'long'})+"'s session"} · ${s.tag}</p><h2>${s.t}</h2><p>${dn} of ${tot} done · ${s.sum}</p></div><a class="btn" href="#gym" style="display:inline-grid;place-items:center;text-decoration:none">${dn?'Continue':'Start'} workout</a></div>`;
+  const s=sessFor(cur),[dn,tot]=prog(cur);
+  const ph=cur<START?`${PROGRAM} starts ${addDays(cur,1)===START?'tomorrow':fmt(START,{weekday:'long',day:'numeric',month:'short'})}`:`${PROGRAM} · week ${weekNo(cur)} · ${waveOf(cur)}`;
+  return `<div class="hero"><div><p>${ph}</p><p>${isToday()?"Today's session":fmt(cur,{weekday:'long'})+"'s session"} · ${s.tag}</p><h2>${s.t}</h2><p>${dn} of ${tot} done · ${s.sum}</p></div><a class="btn" href="#gym" style="display:inline-grid;place-items:center;text-decoration:none">${dn?'Continue':'Start'} workout</a></div>`;
 }
 function player(){
-  const o=offOf(cur),s=SESS[o],d=peek(cur),st=d.sets||{},kg=d.kg||{},[dn,tot]=prog(cur);
-  return `<section class="card"><div class="kv" style="align-items:start"><div><span class="tag ${o===0?'hi':''}">${s.tag}</span><h2 style="margin:8px 0 2px">${s.t}</h2></div><b style="font:800 34px 'Barlow Condensed',sans-serif;color:${dn>=tot?'var(--ok)':'var(--acc)'}">${Math.round(dn/tot*100)}%</b></div><p class="sub" style="margin:0">${s.sum}</p>${meter(dn,tot)}
+  const s=sessFor(cur),hol=s.tag==='Holiday',d=peek(cur),st=d.sets||{},kg=d.kg||{},[dn,tot]=prog(cur);
+  return `<section class="card"><div class="kv" style="align-items:start"><div><span class="tag ${hol?'hi':''}">${s.tag}</span><h2 style="margin:8px 0 2px">${s.t}</h2></div><b style="font:800 34px 'Barlow Condensed',sans-serif;color:${dn>=tot?'var(--ok)':'var(--acc)'}">${Math.round(dn/tot*100)}%</b></div><p class="sub" style="margin:0">${s.sum}</p>${meter(dn,tot)}
   ${s.ex.map((e,i)=>{const n=e[2]||1,a=st[e[0]]||[],c=a.filter(Boolean).length;return `<div class="ex ${c>=n?'full':''}"><div class="kv"><b style="white-space:normal">${e[0]}</b><span class="rx">${e[1]}</span></div><div class="sets">${[...Array(n)].map((_,j)=>`<button class="set ${a[j]?'on':''}" data-act="set" data-id="${i}:${j}" aria-pressed="${!!a[j]}" aria-label="${e[2]?'Set '+(j+1):'Done'}">${e[2]?j+1:'✓'}</button>`).join('')}${e[2]?`<input type="number" step="0.5" min="0" inputmode="decimal" placeholder="kg" data-kg="${i}" value="${esc(kg[e[0]]??'')}" aria-label="Weight for ${e[0]}">`:''}</div></div>`}).join('')}
-  <p class="sub" style="font-size:13px">Tap a circle when you finish a set. A 90-second rest timer starts. Type the weight you used and it goes into your history and personal bests.</p></section>`;
+  <p class="sub" style="font-size:13px">Tap a circle when you finish a set. The rest timer starts with the right rest for that exercise. Type the weight you used and it goes into your history and personal bests.</p></section>`;
 }
 function syncEx(e){if(!e[2])return;const dd=day(cur),c=((dd.sets||{})[e[0]]||[]).filter(Boolean).length,id='p-'+cur+'-'+e[0];S.workouts=S.workouts.filter(w=>w.id!==id);if(c)S.workouts.push({id,date:cur,name:e[0],sets:c,reps:e[3],kg:(dd.kg||{})[e[0]]??''})}
 let restEnd=0,restI=null;
@@ -229,17 +332,21 @@ function drawW(){
 const wro=new ResizeObserver(drawW);
 
 function vPlan(){
-  const tabs=[['train','Training week'],['rehab','Adductor rehab'],['food','Nutrition plan']];
+  const tabs=[['train','Training week'],['dos','Prefer & avoid'],['rehab','Adductor rehab'],['food','Nutrition plan']];
   let body='';
   if(planTab==='train'){
-    const now=offOf(today());
-    body=`<div class="card" style="margin-bottom:20px"><label style="font-weight:600">Match day <select id="mday" style="width:auto;margin-left:8px">${DOW.map((d,i)=>`<option value="${i}" ${i===S.matchDay?'selected':''}>${d}</option>`).join('')}</select></label>
-     <p class="sub">The week is built around your match. The day after is rest, heavy legs are 4 days before, and nothing is heavy in the 2 days before. If your team trains on a day, do the gym part after team training and skip the field drills. Add weight when you hit the top of the rep range on every set.</p></div>
-     <div class="sessions">${[1,2,3,4,5,6,0].map(o=>{const s=SESS[o];return `<section class="card ${o===now?'now':''}"><div class="kv"><h3>${DOW[(S.matchDay+o)%7]}${o===now?' · today':''}</h3><span class="tag ${o===0?'hi':''}">${s.tag}</span></div><h2 style="margin:10px 0 4px">${s.t}</h2><p class="sub" style="margin-top:0">${s.sum}</p>${exRows(s.ex)}</section>`}).join('')}</div>`;
+    const now=parse(today()).getDay();
+    body=`<div class="card" style="margin-bottom:20px"><h2 style="margin-top:0">${PROGRAM}</h2>
+     <p class="sub">Starts Sunday ${fmt(START,{day:'numeric',month:'long',year:'numeric'})}. Six gym days, Sunday to Saturday, Friday is your holiday. Built for a centre back: heavy strength, explosive plyometrics, defender footwork, aerial duels, and resistance-band work for groin, knees, ankles and shoulders. ${today()<START?'':`You are in <b>week ${weekNo(today())}</b>: ${waveOf(today())}.`}</p></div>
+     <div class="sessions">${[0,1,2,3,4,5,6].map(o=>{const s=PROG[o];return `<section class="card ${o===now?'now':''}"><div class="kv"><h3>${DOW[o]}${o===now?' · today':''}</h3><span class="tag ${o===5?'hi':''}">${s.tag}</span></div><h2 style="margin:10px 0 4px">${s.t}</h2><p class="sub" style="margin-top:0">${s.sum}</p>${exRows(s.ex)}</section>`}).join('')}</div>
+     <div class="grid" style="margin-top:20px"><section class="card"><h2>How to read the program</h2><ol class="tips"><li><b>A1 / A2:</b> do one set of A1, rest the short time, do one set of A2, rest, repeat. The rest timer in the Workout tab is set for each exercise.</li><li><b>RPE 8</b> means you could have done about 2 more reps. Never grind to failure on squats, deadlifts or cleans.</li><li><b>Tempo 3-1-X:</b> 3 seconds down, 1 second pause, up as fast as you can.</li><li><b>Plyometrics:</b> always fresh, always at the start, full rest. Stop the set as soon as the jumps get slower or the landings get loud.</li><li><b>Bands:</b> light to medium band, slow and controlled, feel the target muscle working.</li></ol></section>
+     <section class="card"><h2>4-week waves</h2><ol class="tips"><li><b>Week 1 · Build:</b> RPE 7, learn the movements and find your weights.</li><li><b>Week 2 · Load:</b> RPE 8, add 2.5–5 kg where week 1 felt easy.</li><li><b>Week 3 · Peak:</b> RPE 8–9, your heaviest week.</li><li><b>Week 4 · Deload:</b> one set less on every exercise, RPE 6, half the jumps. Then start again a little heavier.</li><li><b>Match or team training on a day?</b> Skip that day's plyos and sprints and do only the strength part, or move the session. Keep 48 hours between Sunday's heavy legs and a match.</li><li><b>Groin rule:</b> pain up to 3/10 that settles by next morning is fine. If it's worse, drop the jumps and the Copenhagen for a few days.</li></ol></section></div>`;
   }else if(planTab==='rehab'){
     body=`<div class="note"><b>Get it checked.</b> Chronic groin pain needs a diagnosis from a sports doctor or physiotherapist. This routine is a standard approach (isometric squeezes, then Copenhagen exercises), but stop and get it seen if the pain is sharp, if there is swelling, or if it keeps getting worse.</div>
-     <div class="grid"><section class="card"><h2>Every day, about 15 minutes</h2>${REHAB.map(x=>`<div class="row"><span class="txt"><b>${x.n}</b><br><span class="sub" style="font-size:14px">${x.p}</span></span>${x.cph?`<span class="tag">${CPH_DAYS.map(o=>DOW[(S.matchDay+o)%7].slice(0,3)).join(', ')}</span>`:x.light?'<span class="tag">Daily</span>':'<span class="tag">Not on match day or the day before</span>'}</div>`).join('')}</section>
+     <div class="grid"><section class="card"><h2>Every day, about 15 minutes</h2>${REHAB.map(x=>`<div class="row"><span class="txt"><b>${x.n}</b><br><span class="sub" style="font-size:14px">${x.p}</span></span>${x.cph?'<span class="tag">Sun, Wed · in the gym session</span>':x.light?'<span class="tag">Daily</span>':'<span class="tag">Not on Friday</span>'}</div>`).join('')}</section>
      <section class="card"><h2>How to progress</h2><ol class="tips"><li><b>Weeks 1–2:</b> the routine as listed. The squeezes calm the pain, so you can do them any time it hurts.</li><li><b>Move up when</b> pain stays at 2/10 or less during the exercises and the next morning feels normal: do the Copenhagen plank with your ankle on the bench (long lever) and add band adduction, 3 × 10.</li><li><b>Then</b> bring in full-speed cutting, long passing and shooting a little at a time.</li><li><b>Pain rule:</b> up to 3/10 during exercise is fine if it settles by the next morning. If it is worse the next day, go back one step for a few days.</li><li>Heat before training and ice after if it is sore. Do not stretch hard into the pain.</li></ol></section></div>`;
+  }else if(planTab==='dos'){
+    body=`<div class="grid">${DOS.map(([cat,pre,avo])=>`<section class="card"><h2>${cat}</h2><h3 style="color:var(--ok);margin:12px 0 4px">✓ Prefer</h3>${pre.map(x=>`<div class="row"><span class="txt">${x}</span></div>`).join('')}<h3 style="color:#e5484d;margin:16px 0 4px">✗ Avoid</h3>${avo.map(x=>`<div class="row"><span class="txt">${x}</span></div>`).join('')}</section>`).join('')}</div>`;
   }else{
     const m=MEALS[mealDay],[k,p]=sumM(m);
     body=`<div class="stat"><div><b>3,300</b><span>kcal on training days</span></div><div><b>150 g</b><span>protein a day (about 2 g per kg)</span></div><div><b>3.5 L+</b><span>water a day, more in the heat</span></div><div><b>+0.25–0.5</b><span>kg a week, towards 78–80 kg</span></div></div>
@@ -247,7 +354,7 @@ function vPlan(){
      <div class="grid"><section class="card"><h2>Meals · about ${k.toLocaleString()} kcal, ${p} g protein</h2>${m.map((x,i)=>`<div class="row"><span class="time" style="width:auto;min-width:68px;font-size:16px">${x[0]}</span><span class="txt"><b>${x[1]}</b><br><span class="sub" style="font-size:14px">${x[2]}</span><br><span class="sub" style="font-size:13px">≈ ${x[3]} kcal · ${x[4]} g protein</span></span><button class="ghost" data-act="log-meal" data-id="${mealDay}:${i}" aria-label="Log ${x[1]} to nutrition">Log</button></div>`).join('')}<p class="sub" style="font-size:13px">Numbers are rough estimates. Log puts a meal into your Nutrition tab for the day you have selected.</p></section>
      <section class="card"><h2>Rules for bulking up</h2><ol class="tips"><li>Weigh yourself every Friday morning. If your weight hasn't gone up in 2 weeks, add about 200 kcal a day (an extra baladi bread, or peanut butter).</li><li>Have protein at every meal: eggs, gebna areesh, chicken, tuna, sardines, foul, lentils (shorbet ads).</li><li>Eat fish 2 times a week, such as sardines or mackerel. Its oils help with inflammation.</li><li>Cut down on fried food, soft drinks and sweets. Ta'ameya baked is better than fried.</li><li>In the heat, add a pinch of salt or an oral rehydration sachet after hard sessions.</li><li>Creatine (3–5 g a day) is the one supplement with solid evidence for strength and size. Ask a doctor first if you are under 18.</li><li>Sleep 8–9 hours. That is when you grow.</li></ol></section></div>`;
   }
-  return `<div class="top"><div><h1>My plan</h1><p class="sub">73 kg · 185 cm · centre back · match on ${DOW[S.matchDay]}, rest on ${DOW[(S.matchDay+1)%7]}. Goal: more muscle, with springy, quick, mobile legs.</p></div></div>
+  return `<div class="top"><div><h1>${PROGRAM}</h1><p class="sub">73 kg · 185 cm · centre back · gym Sunday to Saturday, Friday is your holiday. Goal: more muscle, with springy, quick, mobile legs.</p></div></div>
   <div class="seg" style="margin-bottom:20px">${tabs.map(([id,l])=>`<button class="${planTab===id?'on':''}" data-act="ptab" data-id="${id}">${l}</button>`).join('')}</div>${body}`;
 }
 
@@ -356,8 +463,8 @@ main.addEventListener('click',e=>{
     'go-today':()=>cur=today(),'open-day':()=>{cur=id;location.hash='today'},filter:()=>taskFilter=id,ptab:()=>planTab=id,mday:()=>mealDay=id};
   if(nav[a]){nav[a]();render();return}
   if(a==='backup'){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='planner-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);return}
-  if(a==='prefill'){const e=SESS[offOf(cur)].ex[+id],f=main.querySelector('form[data-form="gym"]');if(!e||!f)return;const el=n=>f.elements.namedItem(n);el('name').value=e[0];el('sets').value=e[2];el('reps').value=e[3];el('kg').focus();return}
-  if(a==='set'){const[i,j]=id.split(':').map(Number),e=SESS[offOf(cur)].ex[i];if(!e)return;const dd=d();dd.sets=dd.sets||{};const arr=dd.sets[e[0]]=dd.sets[e[0]]||[];arr[j]=!arr[j];syncEx(e);if(arr[j]&&e[2]&&arr.filter(Boolean).length<e[2])startRest(90)}
+  if(a==='prefill'){const e=sessFor(cur).ex[+id],f=main.querySelector('form[data-form="gym"]');if(!e||!f)return;const el=n=>f.elements.namedItem(n);el('name').value=e[0];el('sets').value=e[2];el('reps').value=e[3];el('kg').focus();return}
+  if(a==='set'){const[i,j]=id.split(':').map(Number),e=sessFor(cur).ex[i];if(!e)return;const dd=d();dd.sets=dd.sets||{};const arr=dd.sets[e[0]]=dd.sets[e[0]]||[];arr[j]=!arr[j];syncEx(e);if(arr[j]&&e[2]&&arr.filter(Boolean).length<e[2])startRest(e[4]||90)}
   else if(a==='del-weight'){snapshot('Weigh-in deleted');S.weights=(S.weights||[]).filter(x=>x.id!==id)}
   else if(a==='rehab'){const r=d().rehab||(d().rehab={});r[id]=!r[id]}
   else if(a==='log-meal'){const[t,i]=id.split(':'),m=MEALS[t]?.[+i];if(!m)return;snapshot(m[1]+' logged for '+(isToday()?'today':fmt(cur,{day:'numeric',month:'short'})));d().meals.push({id:uid(),name:m[1]+' (plan)',kcal:m[3],protein:m[4]})}
@@ -381,7 +488,7 @@ main.addEventListener('click',e=>{
 });
 main.addEventListener('change',e=>{
   if(e.target.id==='mday'){S.matchDay=+e.target.value;save()}
-  if(e.target.dataset.kg!=null){const ex=SESS[offOf(cur)].ex[+e.target.dataset.kg];if(!ex)return;const dd=day(cur);dd.kg=dd.kg||{};dd.kg[ex[0]]=e.target.value===''?'':+e.target.value;syncEx(ex);save()}
+  if(e.target.dataset.kg!=null){const ex=sessFor(cur).ex[+e.target.dataset.kg];if(!ex)return;const dd=day(cur);dd.kg=dd.kg||{};dd.kg[ex[0]]=e.target.value===''?'':+e.target.value;syncEx(ex);save()}
   if(e.target.id==='restore'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=='object'||!d.days)throw 0;snapshot('Backup restored');S=Object.assign(blank(),d);save()}catch(x){snapshot('That file is not a planner backup')}};r.readAsText(e.target.files[0])}
 });
 main.addEventListener('submit',e=>{
